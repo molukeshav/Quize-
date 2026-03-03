@@ -1,0 +1,806 @@
+              <!DOCTYPE html>
+              <html lang="en">
+              <head>
+              <meta charset="UTF-8">
+              <meta name="viewport" content="width=device-width, initial-scale=1.0">
+              <title>Quiz with Negative Marking</title>
+              <style>
+              /* CSS STYLES */
+              body {
+              font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+              background-color: #f4f4f9;
+              display: flex;
+              justify-content: center;
+              align-items: center;
+              min-height: 100vh;
+              margin: 0;
+              }
+              
+              .quiz-container {
+              background: white;
+              width: 90%;
+              max-width: 600px;
+              padding: 25px;
+              border-radius: 10px;
+              box-shadow: 0 0 20px rgba(0,0,0,0.1);
+              }
+              
+              .header {
+              display: flex;
+              justify-content: space-between;
+              align-items: center;
+              border-bottom: 2px solid #eee;
+              padding-bottom: 15px;
+              margin-bottom: 20px;
+              }
+              
+              .timer-box {
+              background: #333;
+              color: white;
+              padding: 8px 15px;
+              border-radius: 5px;
+              font-weight: bold;
+              font-size: 18px;
+              }
+              
+              .timer-warning {
+              background: #d9534f;
+              animation: blink 1s infinite;
+              }
+              
+              @keyframes blink {
+              50% { opacity: 0.7; }
+              }
+              
+              .question-text {
+              font-size: 20px;
+              margin-bottom: 25px;
+              font-weight: 600;
+              color: #333;
+              }
+              
+              .options-container {
+              display: flex;
+              flex-direction: column;
+              gap: 12px;
+              }
+              
+              .option {
+              padding: 15px;
+              border: 2px solid #e0e0e0;
+              border-radius: 8px;
+              cursor: pointer;
+              transition: all 0.2s;
+              font-size: 16px;
+              }
+              
+              .option:hover {
+              background-color: #f5f5f5;
+              border-color: #bbb;
+              }
+              
+              .option.selected {
+              background-color: #007bff;
+              color: white;
+              border-color: #007bff;
+              }
+              
+              .button-group {
+              margin-top: 30px;
+              display: flex;
+              gap: 15px;
+              flex-wrap: wrap;
+              }
+              
+              button {
+              padding: 12px 25px;
+              border: none;
+              border-radius: 5px;
+              cursor: pointer;
+              font-size: 16px;
+              font-weight: bold;
+              color: white;
+              flex: 1;
+              }
+              
+              .btn-review {
+              background-color: #f0ad4e;
+              }
+              
+              .btn-save {
+              background-color: #28a745;
+              }
+              
+              .btn-submit {
+              background-color: #dc3545;
+              width: 100%;
+              margin-top: 20px;
+              display: none;
+              }
+              
+              /* Question Navigator */
+              .q-navigator {
+              margin-top: 25px;
+              display: flex;
+              flex-wrap: wrap;
+              gap: 8px;
+              justify-content: center;
+              padding-top: 15px;
+              border-top: 1px solid #eee;
+              }
+              
+              .q-num {
+              width: 35px;
+              height: 35px;
+              border: 1px solid #ccc;
+              display: flex;
+              justify-content: center;
+              align-items: center;
+              font-size: 14px;
+              cursor: pointer;
+              border-radius: 5px;
+              font-weight: bold;
+              }
+              
+              .status-answered { background-color: #28a745; color: white; border-color: #28a745; }
+              .status-review { background-color: #f0ad4e; color: white; border-color: #f0ad4e; }
+              .status-notanswered { background-color: #dc3545; color: white; border-color: #dc3545; }
+              .status-default { background-color: #eee;
+              }
+              .result-container {
+              display: none;
+              text-align: center;
+              }
+              
+              .result-box {
+              background: #f8f9fa;
+              padding: 30px;
+              border-radius: 10px;
+              margin-top: 20px;
+              }
+              
+              .stat-row {
+              display: flex;
+              justify-content: space-between;
+              padding: 10px 0;
+              border-bottom: 1px solid #ddd;
+              }
+              
+              .score-display {
+              font-size: 28px;
+              color: #007bff;
+              font-weight: bold;
+              margin-top: 20px;
+              }
+              </style>
+              </head>
+              <body>
+              
+              <!-- QUIZ INTERFACE -->
+              <div class="quiz-container" id="quizBox">
+              <div class="header">
+              <div id="questionCount">Question 1 / 5</div>
+              <div id="timer" class="timer-box">00:00</div>
+              </div>
+              
+              <div id="questionText" class="question-text">Loading question...</div>
+              
+              <div id="options" class="options-container">
+              <!-- Options will be injected here -->
+              </div>
+              
+              <!-- Question Navigator -->
+              <div class="q-navigator" id="qNavigator"></div>
+              
+              <div class="button-group">
+              <button class="btn-review" onclick="markForReview()">Mark for Review & Next</button>
+              <button class="btn-save" onclick="saveAndNext()">Save & Next</button>
+              </div>
+              
+              <button class="btn-submit" id="finalSubmitBtn" onclick="submitQuiz()">Submit Quiz</button>
+              </div>
+              
+              <!-- RESULT INTERFACE -->
+              <div class="quiz-container result-container" id="resultBox">
+              <h2>🎉 Quiz Result</h2>
+              <div class="result-box">
+              <div class="stat-row">
+              <span>Total Questions:</span>
+              <span id="totalQ">0</span>
+              </div>
+              <div class="stat-row">
+              <span>Correct Answers (+1):</span>
+              <span id="correctQ">0</span>
+              </div>
+              <div class="stat-row">
+              <span>Wrong Answers (-0.33):</span>
+              <span id="wrongQ">0</span>
+              </div>
+              <div class="stat-row">
+              <span>Not Attempted:</span>
+              <span id="notAttemptQ">0</span>
+              </div>
+              <div class="score-display">
+              Total Score: <span id="finalScore">0.00</span>
+              </div>
+              </div>
+              <br>
+              <button class="btn-save" onclick="location.reload()">🔄 Restart Quiz</button>
+              </div>
+              
+              <script>
+              // --- JAVASCRIPT LOGIC ---
+              
+              // 1. Configuration
+              const totalTimeMinutes = 80; // Set time here (2 minutes for demo)
+              let timeSeconds = totalTimeMinutes * 60;
+              let timerInterval;
+              let currentQuestionIndex = 0;
+              
+              // 2. Questions Data (Add more questions here) 
+              const questions = [
+              {
+              question: "Q-factor of a coil is given by",
+              options: ["√C/L", "√L/C", "ωL/R", "RC"],
+              correct: 2
+              },
+              {
+              question: "In a certain series resonant circuit Vc=125v VL=125v and VR=40v the source voltage is ",
+              options: ["250 v", "40 V", "290 v", "125 v"],
+              correct: 1
+              },
+              {
+              question: "which of the following truly represents the thevenin's equivalent circuit when a voltage source of 24V undergoes a voltage drop of 0.6V due to a load current of 1A ?",
+              options:["Vth = 24V Rth = 0.6Ω","Vth = 24V Rth = 24Ω","Vth = 23.4V Rth = 0.6Ω","Vth = 23.4V Rth = 23.4Ω"],
+              correct: 0
+              },
+              {
+              question: "A copper wire is 1 m long and has a uniform cross section of 0.1 mm². The resistance of wire at room temperature is 0.171Ω. What is the resistivity of the material?",
+              options: ["1.71×10-⁷Ωm", "1.71×10-⁶Ωm", "1.71×10-⁸Ωm", "1.71×10-⁹Ωm"],
+              correct: 2
+              },
+              {
+              question: "In a series RLC circuit, R=1kΩ,L=10μH,C=1μf and source voltage=10V, The current in the circuit at resonance is ",
+              options: ["20mA", "10mA", "5mA", "1mA"],
+              correct: 1
+              },
+              {
+              question: "The unit of mobility is ",
+              options: ["vsm-¹", "vms-¹", "mv-¹s-¹", "m²v-¹s-¹"],
+              correct: 3
+              },
+              {
+              question: "A BJT with β=50 has base to collector leakage  current Icbo of 2.5μA.If transistor is connected in CE configuration the collector current for Ib=0 is ",
+              options: ["0.157mA", "0.05μA", "0.1275mA", "0.516mA"],
+              correct: 2
+              },
+              {
+              question: "The diffusion capacitance of a PN junction diode ",
+              options: ["Decreases linearly with forward bias voltage", "Increases linearly with forward bias voltage", "Decreases exponetially with forward bias voltage", "Increases exponentially with forward bias voltage"],
+              correct: 3
+              },
+              {
+              question: "A tunnel diode is ?",
+              options: ["A heavily doped P-N junction diode ", "A lightly doped P-N junction diode", "High resistivity P-N junction diode ", "Slow switching device"],
+              correct: 0
+              },
+              {
+              question: "Moore's law is related to ",
+              options: ["Power rating of MOS device", "Level of integration of MOS device ", "Speed of opration of MOS device", "Speed of operation f bipolar device"],
+              correct: 1
+              },
+              {
+              question: "A potential of 7V is applied to a silicon diode in series with a resistance of 1kΩ. The current through the diode is ",
+              options: ["7mA", "6.3mA", "0.7mA", "0"],
+              correct: 1
+              },
+              {
+              question: "A combinatio of two diode connected in parrallel when comared to a single diode would withstand",
+              options: ["Twice the value of maximum forward current ", "Twice the value of peak inverse voltage", "A large leakage current ", "Twice the value of cut in voltage "],
+              correct: 0
+              },
+              {
+              question: "The junction capacitance of P-N junction depends on ",
+              options: ["Doping concenteation only ", "Applied voltage only ", "Both doping concentration and applied voltage ", "Barrier potential only  "],
+              correct: 2
+              },
+              {
+              question: "The early effect of a bipolar transistor is caused by",
+              options: ["Fast turn on", "Fast turn off", "Large emitter base forward bias", "Large collector base reverse bias "],
+              correct: 3
+              },
+              {
+              question: "The effective channel length of a MOSFET in saturation decreases with increase in ",
+              options: ["Gate voltage ", "Drain voltage", "Source voltage ", "Body voltage "],
+              correct: 1
+              },
+              {
+              question: "Semiconducttor diode are not used for ",
+              options: ["Low pass filters", "Voltage regulators", "Rectifiers", "Temperature measurement"],
+              correct: 0
+              },
+              {
+              question: "What is the change in resistance of a copper wire when the wire is stretched in length by 5 times and the diameter is halved",
+              options: ["5 times ", "10 times ", "20 times ", "40 times "],
+              correct: 2
+              },
+              {
+              question: "Operating point in a transistor amplifier circuit represents",
+              options: ["Values of Ic and Vce when signal is applied ", "zero signal values of Ic and Vce", "The magnitude of signal", "value of Ib and Ic full signal"],
+              correct: 1
+              },
+              {
+              question: "If biasing is not done in done in an amplifier circuit, it results in ",
+              options: ["Decrease in the base current", "excessive collector bias ", "unfaithful amplificayion ", "High power loss"],
+              correct: 2
+              },
+              {
+              question: "For a lower Q-point of operation dynamic resistance of a diode is ",
+              options: ["Lower", "Higher", "varies ", "No change "],
+              correct: 0
+              },
+              {
+              question: "The power input to an amplifier is 2μW. The power gain of the amplifier is 40dB. The output power of amplifier is ",
+              options: ["80μW", "200μW", "80mW", "20mW"],
+              correct: 3
+              },
+              {
+              question: "Bipolar junction transistor is a ",
+              options: ["Voltage controlled device ", "Current controlled device", "Very high input impedance device", "None of the above "],
+              correct: 1
+              },
+              {
+              question: "The total circuit impedance of series RLC circuit is ",
+              options: ["√(R²+(XL-XC)²)", "1/2π√LC", "XL+XC", "None of above "],
+              correct: 0
+              },
+              {
+              question: "In a class C power amplifier, the input frequency of ac signal is 1MHz. If tank circuit has C= 1000pF, The value of L approximately is ",
+              options: ["200μH", "10μH", "100μH", "25μH"],
+              correct: 3
+              },
+              {
+              question: "In an amplifier with input impedance Zi and output impedance Zo, When a current series feedback is introduced,",
+              options: ["Zi increases, zo decreases", "Zi decreases, Zo increases", "Zi increases, Zo increases", "Zi decreases, Zo decreases"],
+              correct: 2
+              },
+              {
+              question: "The gain of a bipolar transistor drops aat high frequencies due to",
+              options: ["coupling and bypass capacitors ","Early effect ", "Inter electrode transistor capacitances ","Both (a) and (c)"],
+              correct: 3
+              },
+              {
+              question: "The mnimum number of comparators required to build an 8 bit flash ADC",
+              options: ["255", "63", "8", "256"],
+              correct: 0
+              },
+              {
+              question: "If (211)x = (152)8 then value of base x is ",
+              options: ["6", "5", "7", "9"],
+              correct: 2
+              },
+              {
+              question: "A D/A converter has 5v full scale input voltage and accuracy of +_0.2. The maximum error for any output voltage waill be ",
+              options: ["5mV", "10mV", "20mV", "1mV"],
+              correct: 1
+              },
+              {
+              question: "What is light encoding?",
+              options: ["Convert light signal into digital form", "Convert light signal into analog form", "To send light signal to long distance", "All of these"],
+              correct: 0
+              },
+              {
+              question: "two's complement representation of -74 in 8 bit format is ",
+              options: ["01001110", "01001010", "10110110", "10110010"],
+              correct: 2
+              },
+              {
+              question: "The time period of a 50kHz sine wave is ",
+              options: ["20μs", "50μs", "20ms", "50ms"],
+              correct: 1
+              },
+              {
+              question: "switched capacitor filter in integrated circuits are used to mimic the function of ",
+              options: ["Capacitor", "Inductor", "Diode ", "Resistor "],
+              correct: 3
+              },
+              {
+              question: "If A and B are the input of a hif adder, the sum is given by ",
+              options: ["A AND B", "A OR B", "A XOR B", "A EX-NOR B"],
+              correct: 0
+              },
+              {
+              question: "If the input to the digital circuit shown in the figure, consisting of a cascade of 20 XOR- gates ia X, then the output Y is equai to",
+              options: ["0", "1", "X'", "X"],
+              correct: 1
+              },
+              {
+              question: "A CMOS amplifier when comared to a N channel MOSFET Has the advantage of ",
+              options: ["Lower current drain from the power supply, there by less dissipation", "Higher voltage gain ", "Higher current gain ", "higher cut off frequaence "],
+              correct: 0
+              },{
+              question: "The peak output of a tuned amplifier is at 6MHz and has a quality factor of 60. The bandwidth and 3dB frequencies shall be ",
+              options: ["100MHz,6.05 MHz and 5.95MHz", "6MHz, 9MHz and 3MHz", "600kHz,6.6MHz and 5.4MHz", "100kHz,6.05MHz and 5.95MHz"],
+              correct: 3
+              },
+              {
+              question: "The output impedance of an ideal op-amp is",
+              options: ["1MΩ", "0Ω", "Infinity", "100Ωk"],
+              correct: 2
+              },
+              {
+              question: "A dc power supply has a no load voltage of 30V and full load voltage of 25V at a full-load current of 1A. Its output resistance and load regulation respectively are",
+              options: ["5Ω, 20%","25Ω, 20%", "25Ω, 16.7%", "5Ω,16.7%"],
+              correct: 1
+              },
+              {
+              question: "what is the gain of the following circuit considering an ideal op-amp",
+              options: ["-100", "100", "-100", "100"],
+              correct: 1
+              },
+              {
+              question: "What happens in an oop-amp based integrator if the input frequency is kept lower than the frequency at which the gain is zero ",
+              options: ["Circuit act like a perfect integratir ", "Circuit act like an inerting amplifier", "Circuit act like a voltage follower ", "Circuit act like a differentiaor "],
+              correct: 1
+              },
+              {
+              question: "For the Op-amp circuit shown in the figure, Vo is",
+              options: ["-2", "-1V", "-0.5", "0.5V"],
+              correct: 2
+              },
+              {
+              question: "Lissajous pattern obtained on CRO is used to detrmine ",
+              options: ["Amplitude of applied signal ", "current in a circuit ", "Distortion in a system", "Phase shift and frequency"],
+              correct:3
+              },
+              {
+              question: "The phenomenon of creeping occurs in ",
+              options: ["Ammeter", "Volt meter", "Energy meter", "None of the above "],
+              correct: 1
+              },
+              {
+              question: "A zero to 300 V volt meter has an error of _+2% of full scale deflection. If the true voltage is 30V, Then the range of reading on this volt meter would be ",
+              options: ["20V to 40V", "24V to 36V", "29.4V to 30.6V", "29.94V to 30.06V"],
+              correct: 1
+              },
+              {
+              question: "LVDT is used to measure ",
+              options: ["Displacement", "Pressue", "Temperature", "None of the above"],
+              correct: 0
+              },
+              {
+              question: "Which is the first company who defiined RSC architecture?",
+              options: ["Intel", "IBM", "Motorola", "MIPS"],
+              correct: 1
+              },
+              {
+              question: "Which of the following can make the appliction program, hardware independent?",
+              options: ["Operatimg system", "Application manager", "Device manger", "Kernel"],
+              correct: 0
+              },
+              {
+              question: "A meggger is an instrument used for measuring  ",
+              options: ["High voltage ", "High current", "High resistance", "All of the above"],
+              correct: 1
+              },
+              {
+              question: "The diode in the circuit is procidwd for ",
+              options: ["Reducing the response time", "Protecting the coil", "shunt path", "protecting the drive circuit"],
+              correct: 3
+              },
+              {
+              question: "A system has a sampling rate of 50,000 samples per second. the maximum frequency of the signal it can acquire and reconstruct is",
+              options: ["25kHz", "50kHz", "100kHz", "10kHz"],
+              correct: 0
+              },
+              {
+              question: "Which OSI layer is concerned with reliable end to end delivery of data ?",
+              options: ["Aplication layer ", "Transport layer ", "Network layer ", "Data link layer "],
+              correct: 1
+              },
+              {
+              question: "For each instruction of program in memory, the CPU goes through a",
+              options: ["Decode-fetch-execute sequence ", "Execute-store-decode sequence ", "Fetch-decode-exexute sequence", "Fetch-execute-decode sequence"],
+              correct: 2
+              },
+              {
+              question: "Identify the characteridtic feature of random access memory",
+              options: ["It is a serial access memory ", "Data can be read form or written into any of the memor loction regardless of the order in which they are arranged", "All memomory location can be accessed with the same speed", "Both(b) and (c)"],
+              correct: 3
+              },
+              {
+              question: "The relation between α and β in a transistor ",
+              options: ["α = 1-β/β", "α =β/1-β ", "α = β/1+β ", "α =1+β/β"],
+              correct: 2
+              },
+              {
+              question: "Which of the following methods bypasses the CPU for data transfer",
+              options: ["Direct memory access(DMA)", "Interrupt driven I/O", "Polled I/O", "Software interrupt"],
+              correct: 0
+              },
+              {
+              question: "In 8086, which instuction at the end of a subroutine takes the execution back to the main program",
+              options: ["JMP", "END", "CALL", "RET"],
+              correct: 3
+              },
+              {
+              question: "The number of pins in micro in processer 8086 is ",
+              options: ["30", "40", "50", "60"],
+              correct: 1
+              },
+              {
+              question: "In 8086, the result of MOV AL,65 to store",
+              options: ["01000010 in AL", "42 H in AL", "40 H in AL", "0100000 in AL"],
+              correct: 3
+              },
+              {
+              question: "A nibbble corresponds to ",
+              options: ["2 successuve bits of data", "4 successive bits of data", "8 successive bits of data ", "16 successive bits of data"],
+              correct: 1
+              },
+              {
+              question: "The period of machine cycle of an 8051 based system with crystal frequency 16MHz is",
+              options: ["0.25μs", "0.5μs", "0.75μs", "1μs"],
+              correct: 1
+              },
+              {
+              question: "RS 232 communication is",
+              options: ["Full duplex", "Haif duplex", "Simplex ", "command response system"],
+              correct: 0
+              },
+              {
+              question: "In simplex channel, flow of data is ",
+              options: ["In both directions, but one at a time "," Always in both direction ", "JAlways in one direction ", "None of the above "],
+              correct: 2
+              },
+              {
+              question: "A carrier is odulated to a depth of 40%. The increasse power is ",
+              options: ["40%", "20%", "16%", "8%"],
+              correct: 3
+              },{
+              question: "An increase in modulation index leads to an increase in bandwidth in case of ",
+              options: ["AM", "FM", "PM", "None "],
+              correct: 1
+              },
+              {
+              question: "In a 50% moduklated signal, The carrier is suppressed for transmission. The saving in transmitter power would be",
+              options: ["88.9%", "11%", "72%", "18%"],
+              correct: 0
+              },
+              {
+              question: "The resonant frequency of an RF amplifier is 1MHz and its band width is 10kHz. The Q factor will be ",
+              options: ["10", "0.1", "0.01", "100"],
+              correct: 0
+              },
+              {
+              question: "The range of super- heterodyne receiver tuning when fLo>fc with broadcast frequency ranges 540 to 1600 kHz ",
+              options: ["85-1145kHz", "540-1600kHz", "995-2055kHz", "1450-2510kHz"],
+              correct: 2
+              },
+              {
+              question: "The phenomenon of microwave signal following the curvaturre of arth is ",
+              options: ["Fraday effect  ", "Ducting", "wave tilt", "Trospheric scatter"],
+              correct: 1
+              },
+              {
+              question: "A 2KW carrier is to be modulated to a 90% lelel. The total transitted power would be ",
+              options: ["2.81KW", "3.62KW", "1.4KW", "none "],
+              correct: 0
+              },
+              {
+              question: "Which of the following performs mathematical operations in CPU",
+              options: ["DIMM", "Register", "BUS", "ALU"],
+              correct: 1
+              },
+              {
+              question: "A transponder is satellite equipment which",
+              options: ["Receiver a signal from earth station ", "Changes the frequency of the received ", "Retransmits the received signal", "Does all of the above- mentioned functions "],
+              correct: 1
+              },
+              {
+              question: "The propagation delay in TTL logic is ",
+              options: ["9ns", "18ns", "12ns", "10ns"],
+              correct: 3
+              },
+              {
+              question: "Noise factor of an ideal amplifier is",
+              options: ["10dB", "1dB", "0.1dB", "0dB"],
+              correct: 3
+              },
+              {
+              question: "The material used in crystal oscillators ",
+              options: ["Tank circuit", "Piezoelectric crystal", "R-C circuit  ", "None of above "],
+              correct: 1
+              },
+              {
+              question: "RF amplifier are used in radio receivers for ",
+              options: ["to reject tje image frequency in receiver ", "To reject unanted interference signal", "To boost the recevied signal at receiver ", "To remove spurious signal form local osillator"],
+              correct: 2
+              },
+              {
+              question: "Which coupling is also called as impedance coupling",
+              options: ["RC coupling", "Direct coupling", "Transformer coupling ", "LC coupling "],
+              correct: 3
+              },
+              {
+              question: "The strength of antenna is measured by",
+              options: ["Current ", "radiation pattern", "Radiation intensity", "Impulse"],
+              correct: 1
+              },
+              {
+              question: "Provides excellent noise free reception of voice and msic ",
+              options: ["AM", "PM", "FM", "Both (a) & (b)"],
+              correct: 2
+              },
+              {
+              question: "Specify the content of register R5 after the execution of the following program.    MOV A,#0               MOV R2, #10            AGAIN:ADDA,#25              DJNZ R2, AGAIN                 MOV R5,A ",
+              options: ["EBH", "FBH", "EAH", "FAH"],
+              correct: 3
+              }
+              ];
+              
+              // 3. State Management
+              // Status: 0=Not Visited, 1=Answered, 2=Marked for Review, 3=Not Answered
+              let questionStatus = new Array(questions.length).fill(0);
+              let userAnswers = new Array(questions.length).fill(null);
+              
+              // 4. Initialize Quiz
+              window.onload = function() {
+              loadQuestion();
+              startTimer();
+              renderNavigator();
+              };
+              
+              // 5. Load Question Function
+              function loadQuestion() {
+              const q = questions[currentQuestionIndex];
+              document.getElementById('questionText').innerText = (currentQuestionIndex + 1) + ". " + q.question;
+              document.getElementById('questionCount').innerText = `Question ${currentQuestionIndex + 1} / ${questions.length}`;
+              
+              const optionsDiv = document.getElementById('options');
+              optionsDiv.innerHTML = '';
+              
+              q.options.forEach((opt, index) => {
+              const div = document.createElement('div');
+              div.className = 'option';
+              div.innerText = String.fromCharCode(65 + index) + ". " + opt; // Adds A, B, C, D
+              div.onclick = function() {
+              selectOption(index, this);
+              };
+              
+              // Restore previous selection
+              if (userAnswers[currentQuestionIndex] === index) {
+              div.classList.add('selected');
+              }
+              
+              optionsDiv.appendChild(div);
+              });
+              
+              // Show submit button if last question
+              if (currentQuestionIndex === questions.length - 1) {
+              document.getElementById('finalSubmitBtn').style.display = 'block';
+              } else {
+              document.getElementById('finalSubmitBtn').style.display = 'none';
+              }
+              }
+              
+              // 6. Select Option
+              function selectOption(index, element) {
+              const options = document.querySelectorAll('.option');
+              options.forEach(opt => opt.classList.remove('selected'));
+              element.classList.add('selected');
+              userAnswers[currentQuestionIndex] = index;
+              questionStatus[currentQuestionIndex] = 1; // Mark as answered
+              }
+              
+              // 7. Save & Next
+              function saveAndNext() {
+              if (userAnswers[currentQuestionIndex] === null) {
+              questionStatus[currentQuestionIndex] = 3; // Not Answered
+              } else {
+              questionStatus[currentQuestionIndex] = 1; // Answered
+              }
+              moveNext();
+              }
+              
+              // 8. Mark for Review
+              function markForReview() {
+              if (userAnswers[currentQuestionIndex] !== null) {
+              questionStatus[currentQuestionIndex] = 2; // Marked for Review (Answered)
+              } else {
+              questionStatus[currentQuestionIndex] = 2; // Marked for Review (Unanswered)
+              }
+              moveNext();
+              }
+              
+              // 9. Move to Next Question
+              function moveNext() {
+              if (currentQuestionIndex < questions.length - 1) {
+              currentQuestionIndex++;
+              loadQuestion();
+              renderNavigator();
+              }
+              }
+              
+              // 10. Render Question Navigator (Bottom Grid)
+              function renderNavigator() {
+              const nav = document.getElementById('qNavigator');
+              nav.innerHTML = '';
+              
+              questionStatus.forEach((status, idx) => {
+              const div = document.createElement('div');
+              div.innerText = idx + 1;
+              div.className = 'q-num';
+              
+              if (status === 1) div.classList.add('status-answered');
+              else if (status === 2) div.classList.add('status-review');
+              else if (status === 3) div.classList.add('status-notanswered');
+              
+              div.onclick = function() {
+              currentQuestionIndex = idx;
+              loadQuestion();
+              };
+              
+              nav.appendChild(div);
+              });
+              }
+              
+              // 11. Timer Logic
+              function startTimer() {
+              timerInterval = setInterval(function() {
+              timeSeconds--;
+              
+              const minutes = Math.floor(timeSeconds / 60);
+              let seconds = timeSeconds % 60;
+              seconds = seconds < 10 ? '0' + seconds : seconds;
+              
+              const timerDiv = document.getElementById('timer');
+              timerDiv.innerText = minutes + ":" + seconds;
+              
+              if (timeSeconds <= 60) {
+              timerDiv.classList.add('timer-warning');
+              }
+              
+              if (timeSeconds <= 0) {
+              clearInterval(timerInterval);
+              submitQuiz();
+              }
+              }, 1000);
+              }
+              
+              // 12. Submit Quiz & Calculate Score
+              function submitQuiz() {
+              clearInterval(timerInterval);
+              document.getElementById('quizBox').style.display = 'none';
+              document.getElementById('resultBox').style.display = 'block';
+              
+              let correctCount = 0;
+              let wrongCount = 0;
+              let notAttempted = 0;
+              
+              for (let i = 0; i < questions.length; i++) {
+              if (userAnswers[i] === null) {
+              notAttempted++;
+              } else if (userAnswers[i] === questions[i].correct) {
+              correctCount++;
+              } else {
+              wrongCount++;
+              }
+              }
+              
+              // Calculate Score: (+1) for correct, (-0.33) for wrong
+              let score = (correctCount * 1) - (wrongCount * 0.33);
+              
+              // Round to 2 decimal places
+              score = Math.round(score * 100) / 100;
+              
+              // Display Results
+              document.getElementById('totalQ').innerText = questions.length;
+              document.getElementById('correctQ').innerText = correctCount;
+              document.getElementById('wrongQ').innerText = wrongCount;
+              document.getElementById('notAttemptQ').innerText = notAttempted;
+              document.getElementById('finalScore').innerText = score.toFixed(2);
+              }
+              </script>
+              </body>
+              </html>
